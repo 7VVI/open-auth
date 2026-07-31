@@ -1,0 +1,14 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: demo-system-b
+  thymeleaf:
+    cache: false
+
+# 本系统在 Broker 注册的信息
+sso:
+  broker-url: http://localhost:8080
+  app-id: demo-b
+  app-secret: demo-b-secret-123456

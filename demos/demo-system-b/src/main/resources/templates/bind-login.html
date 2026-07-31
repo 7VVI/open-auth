@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SSO账号绑定 - 演示系统B</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #8e24aa 0%, #4a148c 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .badge {
+            display: inline-block;
+            background: #f3e5f5;
+            color: #7b1fa2;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        h1 { font-size: 21px; color: #333; margin-bottom: 8px; }
+        .tips {
+            background: #ede7f6;
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #5e35b1;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+        label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+        input:focus { border-color: #8e24aa; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #8e24aa 0%, #6a1b9a 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .error { color: #e53935; font-size: 13px; margin-bottom: 12px; }
+        .footnote { text-align: center; color: #aaa; font-size: 12px; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="badge">演示系统 B · CRM客户</div>
+        <h1>🔗 首次单点登录 · 账号绑定</h1>
+        <div class="tips">
+            您正在从<b>系统A</b>单点登录到本系统。<br>
+            由于是首次访问, 请登录您在<b>本系统(B)</b>中的账号完成绑定。<br>
+            测试账号: <b>bob / 123456</b>
+        </div>
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+        <form action="/sso/bindLogin" method="post">
+            <input type="hidden" name="bindToken" th:value="${bindToken}">
+            <label>系统B用户名</label>
+            <input type="text" name="username" placeholder="bob" required>
+            <label>系统B密码</label>
+            <input type="password" name="password" placeholder="123456" required>
+            <button type="submit">登录并绑定</button>
+        </form>
+        <p class="footnote">绑定后, 下次从系统A单点过来将直接免登进入</p>
+    </div>
+</body>
+</html>

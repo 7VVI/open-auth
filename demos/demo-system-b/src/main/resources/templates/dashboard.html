@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>工作台 - 演示系统B</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Segoe UI', sans-serif;
+            background: #f7f5fa;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: #8e24aa;
+            color: white;
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar .brand { font-size: 18px; font-weight: 700; }
+        .navbar a { color: rgba(255,255,255,0.9); text-decoration: none; font-size: 14px; }
+        .container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        .welcome {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .welcome h1 { font-size: 24px; color: #333; margin-bottom: 10px; }
+        .welcome .user { color: #8e24aa; font-weight: 700; }
+        .login-type {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .stat-card .num { font-size: 32px; font-weight: 700; color: #8e24aa; }
+        .stat-card .label { font-size: 13px; color: #999; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <span class="brand">📊 演示系统B · CRM客户管理</span>
+        <span>
+            当前用户: <b th:text="${username}">-</b> &nbsp;|&nbsp;
+            <a href="/logout">退出登录</a>
+        </span>
+    </div>
+
+    <div class="container">
+        <div class="welcome">
+            <h1>欢迎, <span class="user" th:text="${username}">-</span> 🎉</h1>
+            <p style="margin-bottom: 12px; color:#888; font-size:14px;">您已成功进入系统B的工作台</p>
+            <span class="login-type" th:text="'✅ 登录方式: ' + ${loginType}">-</span>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="num">128</div>
+                <div class="label">客户总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">23</div>
+                <div class="label">本月新增</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">¥86万</div>
+                <div class="label">本月成交额</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>登录 - 演示系统A</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            width: 360px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .badge {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        h1 { font-size: 22px; color: #333; margin-bottom: 6px; }
+        .tips { color: #999; font-size: 13px; margin-bottom: 24px; }
+        label { display: block; font-size: 14px; color: #555; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+        input:focus { border-color: #1e88e5; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #1e88e5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: #1565c0; }
+        .error { color: #e53935; font-size: 13px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="badge">演示系统 A · OA办公</div>
+        <h1>登录系统A</h1>
+        <p class="tips">测试账号: alice / 123456 或 tom / 123456</p>
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+        <form action="/login" method="post">
+            <label>用户名</label>
+            <input type="text" name="username" placeholder="alice" required>
+            <label>密码</label>
+            <input type="password" name="password" placeholder="123456" required>
+            <button type="submit">登 录</button>
+        </form>
+    </div>
+</body>
+</html>

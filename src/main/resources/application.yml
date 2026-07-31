@@ -1,0 +1,63 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: open-auth-broker
+
+  # 默认使用 H2 内存数据库，方便快速启动
+  datasource:
+    url: jdbc:h2:file:./data/open-auth-db
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+
+# Broker 配置
+broker:
+  # Ticket 有效期(秒) - 源系统获取后需在此时间内重定向用户
+  ticket-expire-seconds: 300
+  # BindToken 有效期(秒) - 用户需要在目标系统完成登录
+  bind-token-expire-seconds: 600
+  # 授权码有效期(秒)
+  auth-code-expire-seconds: 300
+  # Access Token 有效期(秒)
+  access-token-expire-seconds: 7200
+
+---
+# 生产环境配置 (激活方式: --spring.profiles.active=prod)
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/open_auth_broker?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: your_password
+
+  h2:
+    console:
+      enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: update
