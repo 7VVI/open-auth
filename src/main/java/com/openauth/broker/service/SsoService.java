@@ -36,6 +36,7 @@ public class SsoService {
     private final AccessTokenRepository accessTokenRepository;
     private final TicketRepository ticketRepository;
     private final BindTokenRepository bindTokenRepository;
+    private final AuditLogService auditLogService;
 
     @Value("${broker.ticket-expire-seconds:300}")
     private int ticketExpireSeconds;
@@ -89,6 +90,8 @@ public class SsoService {
         ticketRepository.save(ticket);
 
         log.info("创建Ticket: sourceApp={}, sourceUser={}, targetApp={}", appId, sourceUserId, targetAppId);
+        auditLogService.log("TICKET_CREATE", "创建Ticket发起SSO", "SUCCESS",
+                appId, sourceUserId, targetAppId, null, null, null);
         return ticketValue;
     }
 
@@ -134,6 +137,8 @@ public class SsoService {
 
             log.info("SSO已绑定直接跳转: sourceApp={}, sourceUser={}, targetApp={}, targetUser={}",
                     sourceAppId, sourceUserId, targetAppId, binding.get().getTargetUserId());
+            auditLogService.log("SSO_AUTHORIZE", "已绑定免登跳转", "SUCCESS",
+                    sourceAppId, sourceUserId, targetAppId, binding.get().getTargetUserId(), null, null);
             return redirectUrl;
         } else {
             // 未绑定: 生成 bind_token, 重定向到目标系统 bindUrl
@@ -147,6 +152,8 @@ public class SsoService {
 
             log.info("SSO未绑定, 跳转目标系统登录: sourceApp={}, sourceUser={}, targetApp={}",
                     sourceAppId, sourceUserId, targetAppId);
+            auditLogService.log("SSO_AUTHORIZE", "未绑定跳转绑定登录页", "SUCCESS",
+                    sourceAppId, sourceUserId, targetAppId, null, null, null);
             return redirectUrl;
         }
     }
@@ -210,6 +217,9 @@ public class SsoService {
 
         log.info("绑定确认成功: sourceApp={}, sourceUser={}, targetApp={}, targetUser={}",
                 sourceAppId, sourceUserId, targetAppId, targetUserId);
+        auditLogService.log("BIND_CONFIRM", "首次绑定确认", "SUCCESS",
+                sourceAppId, sourceUserId, targetAppId, targetUserId, null,
+                existing.isEmpty() ? "新建绑定关系" : "绑定已存在");
 
         return new BindConfirmResult(sourceAppId, sourceUserId, state);
     }
@@ -254,6 +264,8 @@ public class SsoService {
 
         accessToken = accessTokenRepository.save(accessToken);
         log.info("授权码换取Token成功: appId={}, targetUser={}", appId, authCode.getTargetUserId());
+        auditLogService.log("TOKEN_EXCHANGE", "授权码换取Token", "SUCCESS",
+                authCode.getSourceAppId(), authCode.getSourceUserId(), appId, authCode.getTargetUserId(), null, null);
 
         return accessToken;
     }

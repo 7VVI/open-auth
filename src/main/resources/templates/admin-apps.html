@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应用管理 - SSO Broker 管理后台</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #e94560;
+            --primary-dark: #c73e54;
+            --primary-tint: #fdf0f2;
+            --bg-light: #f5f7fa;
+            --surface: #ffffff;
+            --text-dark: #1f2937;
+            --text-mid: #6b7280;
+            --text-muted: #9ca3af;
+            --border: #e5e7eb;
+            --green: #10b981;
+            --green-tint: #ecfdf5;
+            --amber: #f59e0b;
+            --amber-tint: #fffbeb;
+            --sidebar-w: 240px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
+            background: var(--bg-light);
+            min-height: 100vh;
+            color: var(--text-dark);
+        }
+
+        /* ===== 左侧导航 ===== */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: var(--sidebar-w);
+            background: #1f2430;
+            display: flex;
+            flex-direction: column;
+            z-index: 20;
+        }
+        .sidebar .logo-area {
+            padding: 24px 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar .logo-area .logo {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--primary), #ff6b6b);
+            border-radius: 11px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 18px;
+            flex-shrink: 0;
+        }
+        .sidebar .logo-area .txt { color: white; line-height: 1.35; }
+        .sidebar .logo-area .txt b { font-size: 15px; font-weight: 700; display: block; }
+        .sidebar .logo-area .txt span { font-size: 11.5px; color: #8b93a7; }
+
+        .nav-group { padding: 16px 14px; flex: 1; }
+        .nav-group .label {
+            font-size: 11px; color: #6b7280; text-transform: uppercase;
+            letter-spacing: 0.6px; padding: 8px 12px; font-weight: 600;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 14px;
+            color: #b9bfce;
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+        .nav-item:hover { background: rgba(255,255,255,0.06); color: white; }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 6px 16px -4px rgba(233,69,96,0.5); }
+
+        .sidebar .footer {
+            padding: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar .footer a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 14px; color: #b9bfce; text-decoration: none;
+            border-radius: 10px; font-size: 14px; transition: all 0.2s;
+        }
+        .sidebar .footer a:hover { background: rgba(220,38,38,0.15); color: #f87171; }
+
+        /* ===== 右侧主区 ===== */
+        .main { margin-left: var(--sidebar-w); min-height: 100vh; }
+        .topbar {
+            height: 64px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky; top: 0; z-index: 10;
+        }
+        .topbar h1 { font-size: 18px; font-weight: 600; }
+        .topbar h1 small { color: var(--text-muted); font-size: 13px; font-weight: 400; margin-left: 8px; }
+
+        .content { padding: 28px 32px; }
+
+        /* ===== flash ===== */
+        .flash {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 20px; border-radius: 14px;
+            font-size: 13.5px; margin-bottom: 22px;
+            word-break: break-all; line-height: 1.6;
+            animation: fadeInUp 0.4s ease-out;
+        }
+        .flash.success { background: var(--green-tint); border: 1px solid #a7f3d0; color: #047857; }
+        .flash.error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+
+        /* ===== 卡片 ===== */
+        .panel {
+            background: var(--surface);
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px -4px rgba(31,41,55,0.06);
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid #f3f4f6;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .panel-header h3 { font-size: 15.5px; font-weight: 600; }
+        .panel-header .count {
+            background: var(--bg-light); color: var(--text-mid);
+            padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;
+        }
+        .panel-header .spacer { flex: 1; }
+
+        /* ===== 按钮 ===== */
+        .btn {
+            padding: 10px 20px; border: none; border-radius: 10px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            font-family: inherit; transition: all 0.25s;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 10px 22px -6px rgba(233,69,96,0.45); }
+        .btn-ghost { background: white; color: var(--text-mid); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--bg-light); color: var(--text-dark); }
+
+        /* ===== 表格 ===== */
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 13px 20px;
+            font-size: 12px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.4px;
+            background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap;
+        }
+        td { padding: 14px 20px; font-size: 13.5px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        tbody tr { transition: background 0.2s; }
+        tbody tr:hover td { background: #fdf7f8; }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .app-id { display: flex; align-items: center; gap: 10px; }
+        .app-id .avatar {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .app-id .aid { font-family: 'Consolas', monospace; font-size: 12px; color: var(--text-mid); }
+        .app-id .aname { font-weight: 500; font-size: 13.5px; }
+        .mono { font-family: 'Consolas', monospace; font-size: 12px; color: var(--text-mid); }
+        .url-cell { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag .dot { width: 6px; height: 6px; border-radius: 50%; }
+        .tag.on { background: var(--green-tint); color: #047857; }
+        .tag.on .dot { background: var(--green); }
+        .tag.off { background: #f3f4f6; color: var(--text-muted); }
+        .tag.off .dot { background: var(--text-muted); }
+
+        /* 图标操作按钮 */
+        .icon-actions { display: flex; gap: 6px; }
+        .icon-btn {
+            width: 32px; height: 32px; border-radius: 8px;
+            border: 1px solid var(--border); background: white;
+            color: var(--text-mid); cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 13px; transition: all 0.2s;
+        }
+        .icon-btn:hover { transform: translateY(-1px); }
+        .icon-btn.view:hover { border-color: #93c5fd; color: #2563eb; background: #eff6ff; }
+        .icon-btn.bind:hover { border-color: #a5b4fc; color: #4f46e5; background: #eef2ff; }
+        .icon-btn.edit:hover { border-color: #93c5fd; color: #2563eb; background: #eff6ff; }
+        .icon-btn.key:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-tint); }
+        .icon-btn.toggle:hover { border-color: #6ee7b7; color: #047857; background: var(--green-tint); }
+        .icon-btn.del:hover { border-color: #f87171; color: #dc2626; background: #fef2f2; }
+
+        .empty { text-align: center; color: var(--text-muted); padding: 60px; font-size: 14px; }
+        .empty i { font-size: 38px; display: block; margin-bottom: 14px; opacity: 0.35; }
+
+        /* ===== 弹窗 ===== */
+        .modal-mask {
+            position: fixed; inset: 0;
+            background: rgba(17,24,39,0.5);
+            backdrop-filter: blur(2px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 100; padding: 20px;
+        }
+        .modal-mask.show { display: flex; animation: fadeIn 0.2s; }
+        .modal {
+            background: white; border-radius: 18px;
+            width: 100%; max-width: 640px;
+            max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 25px 60px -12px rgba(0,0,0,0.4);
+            animation: popIn 0.25s ease-out;
+        }
+        .modal-header {
+            padding: 22px 26px; border-bottom: 1px solid #f3f4f6;
+            display: flex; align-items: center; gap: 12px;
+            position: sticky; top: 0; background: white; border-radius: 18px 18px 0 0;
+        }
+        .modal-header .m-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-tint); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+        .modal-header h3 { font-size: 17px; font-weight: 600; flex: 1; }
+        .modal-header .close { background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; }
+        .modal-header .close:hover { background: var(--bg-light); color: var(--text-dark); }
+        .modal-body { padding: 24px 26px; }
+        .modal-footer {
+            padding: 16px 26px; border-top: 1px solid #f3f4f6;
+            display: flex; justify-content: flex-end; gap: 12px;
+            position: sticky; bottom: 0; background: white; border-radius: 0 0 18px 18px;
+        }
+
+        /* 表单 */
+        .field { margin-bottom: 18px; }
+        .field.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .field label { display: block; font-size: 13px; font-weight: 500; color: var(--text-mid); margin-bottom: 7px; }
+        .field label .req { color: var(--primary); }
+        .field input, .field textarea {
+            width: 100%; padding: 11px 14px;
+            background: #f9fafb; border: 1px solid var(--border);
+            border-radius: 10px; font-size: 14px; color: var(--text-dark);
+            font-family: inherit; outline: none; transition: all 0.25s;
+        }
+        .field input:focus, .field textarea:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(233,69,96,0.1); }
+        .field input:disabled { background: #f3f4f6; color: var(--text-muted); cursor: not-allowed; }
+        .field .tip { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+
+        /* 详情展示 */
+        .detail-row { display: flex; padding: 12px 0; border-bottom: 1px solid #f3f4f6; font-size: 13.5px; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row .dk { width: 130px; color: var(--text-muted); flex-shrink: 0; }
+        .detail-row .dv { color: var(--text-dark); word-break: break-all; font-family: 'Consolas', monospace; font-size: 12.5px; }
+        .detail-row .dv.secret { display: flex; align-items: center; gap: 8px; }
+        .copy-btn { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 12px; }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        @media (max-width: 860px) {
+            :root { --sidebar-w: 68px; }
+            .sidebar .logo-area .txt, .nav-group .label, .nav-item span, .sidebar .footer a span { display: none; }
+            .nav-item, .sidebar .footer a { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== 左侧导航 ===== -->
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo"><i class="fas fa-shield-halved"></i></div>
+            <div class="txt">
+                <b>SSO Broker</b>
+                <span>授权管理中心</span>
+            </div>
+        </div>
+        <nav class="nav-group">
+            <div class="label">管理</div>
+            <a href="/admin/apps" class="nav-item active"><i class="fas fa-cubes"></i><span>应用管理</span></a>
+            <a href="/admin/audit" class="nav-item"><i class="fas fa-clipboard-list"></i><span>审计日志</span></a>
+            <a href="/h2-console" target="_blank" class="nav-item"><i class="fas fa-database"></i><span>数据库控制台</span></a>
+        </nav>
+        <div class="footer">
+            <a href="/admin/logout"><i class="fas fa-right-from-bracket"></i><span>退出登录</span></a>
+        </div>
+    </aside>
+
+    <!-- ===== 右侧主区 ===== -->
+    <div class="main">
+        <div class="topbar">
+            <h1>应用管理</h1>
+            <button class="btn btn-primary" onclick="openCreate()">
+                <i class="fas fa-plus"></i> 新增应用
+            </button>
+        </div>
+
+        <div class="content">
+            <div class="flash success" th:if="${success}">
+                <i class="fas fa-circle-check"></i><span th:text="${success}">操作成功</span>
+            </div>
+            <div class="flash error" th:if="${error}">
+                <i class="fas fa-circle-exclamation"></i><span th:text="${error}">操作失败</span>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>已注册应用</h3>
+                    <span class="count" th:text="${#lists.size(apps)} + ' 个'">0 个</span>
+                    <span class="spacer"></span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>应用</th>
+                            <th>回调地址</th>
+                            <th>绑定登录地址</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th style="text-align:right;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="app, st : ${apps}">
+                            <td>
+                                <div class="app-id">
+                                    <div class="avatar"
+                                         th:style="'background: hsl(' + ${(st.index * 67 + 340) % 360} + ', 65%, 58%)'"
+                                         th:text="${#strings.substring(app.appName, 0, 1)}">A</div>
+                                    <div>
+                                        <div class="aname" th:text="${app.appName}">-</div>
+                                        <div class="aid" th:text="${app.appId}">-</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="url-cell mono" th:text="${app.callbackUrl}" th:title="${app.callbackUrl}">-</td>
+                            <td class="url-cell mono" th:text="${app.bindUrl ?: '—'}" th:title="${app.bindUrl}">-</td>
+                            <td>
+                                <span class="tag" th:classappend="${app.enabled} ? 'on' : 'off'">
+                                    <span class="dot"></span>
+                                    <span th:text="${app.enabled} ? '启用' : '禁用'">-</span>
+                                </span>
+                            </td>
+                            <td class="mono" th:text="${#temporals.format(app.createdAt, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <td>
+                                <div class="icon-actions" style="justify-content:flex-end;">
+                                    <button class="icon-btn view" title="查看详情"
+                                            th:attr="data-app=${app.appId}" onclick="openDetail(this.dataset.app)">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="icon-btn bind" title="绑定情况"
+                                            th:attr="data-app=${app.appId}" onclick="openBindings(this.dataset.app)">
+                                        <i class="fas fa-link"></i>
+                                    </button>
+                                    <button class="icon-btn edit" title="编辑"
+                                            th:attr="data-app=${app.appId}" onclick="openEdit(this.dataset.app)">
+                                        <i class="fas fa-pen"></i>
+                                    </button>
+                                    <form th:action="@{'/admin/apps/' + ${app.appId} + '/reset-secret'}" method="post"
+                                          th:attr="data-app=${app.appId}">
+                                        <button type="button" class="icon-btn key" title="重置密钥"
+                                                onclick="confirmReset(this)"><i class="fas fa-rotate"></i></button>
+                                    </form>
+                                    <form th:action="@{'/admin/apps/' + ${app.appId} + '/toggle'}" method="post"
+                                          th:attr="data-app=${app.appId},data-enabled=${app.enabled}">
+                                        <button type="button" class="icon-btn toggle"
+                                                th:title="${app.enabled} ? '禁用' : '启用'"
+                                                onclick="confirmToggle(this)">
+                                            <i class="fas" th:classappend="${app.enabled} ? 'fa-ban' : 'fa-check'"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{'/admin/apps/' + ${app.appId} + '/delete'}" method="post"
+                                          th:attr="data-app=${app.appId}">
+                                        <button type="button" class="icon-btn del" title="删除"
+                                                onclick="confirmDeleteApp(this)"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(apps)}">
+                            <td colspan="6" class="empty">
+                                <i class="fas fa-inbox"></i>
+                                暂无注册应用, 点击右上角「新增应用」创建
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 新增/编辑 弹窗 ===== -->
+    <div class="modal-mask" id="formModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="m-icon"><i class="fas" id="formIcon"></i></div>
+                <h3 id="formTitle">新增应用</h3>
+                <button class="close" onclick="closeModal('formModal')"><i class="fas fa-xmark"></i></button>
+            </div>
+            <form id="appForm" method="post">
+                <div class="modal-body">
+                    <div class="field">
+                        <label>应用ID (appId) <span class="req">*</span></label>
+                        <input type="text" name="appId" id="f_appId" placeholder="如: system-c" required>
+                        <div class="tip" id="appIdTip">全局唯一标识, 创建后不可修改</div>
+                    </div>
+                    <div class="field">
+                        <label>应用名称 <span class="req">*</span></label>
+                        <input type="text" name="appName" id="f_appName" placeholder="如: 财务系统" required>
+                    </div>
+                    <div class="field">
+                        <label>回调地址 (callbackUrl) <span class="req">*</span></label>
+                        <input type="text" name="callbackUrl" id="f_callbackUrl" placeholder="http://xxx/sso/callback" required>
+                    </div>
+                    <div class="field">
+                        <label>绑定登录地址 (bindUrl)</label>
+                        <input type="text" name="bindUrl" id="f_bindUrl" placeholder="作为目标系统时必填">
+                    </div>
+                    <div class="field row2">
+                        <div>
+                            <label>主页地址 (homeUrl)</label>
+                            <input type="text" name="homeUrl" id="f_homeUrl" placeholder="http://xxx/">
+                        </div>
+                        <div>
+                            <label>描述</label>
+                            <input type="text" name="description" id="f_description" placeholder="应用说明">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('formModal')">取消</button>
+                    <button type="submit" class="btn btn-primary" id="formSubmit">
+                        <i class="fas fa-check"></i> <span id="formSubmitText">创建</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== 详情 弹窗 ===== -->
+    <div class="modal-mask" id="detailModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="m-icon"><i class="fas fa-circle-info"></i></div>
+                <h3>应用详情</h3>
+                <button class="close" onclick="closeModal('detailModal')"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="detailBody">
+                <div style="text-align:center;color:#9ca3af;padding:20px;">加载中...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('detailModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 绑定情况 弹窗 ===== -->
+    <div class="modal-mask" id="bindingModal">
+        <div class="modal" style="max-width: 760px;">
+            <div class="modal-header">
+                <div class="m-icon"><i class="fas fa-link"></i></div>
+                <h3 id="bindingTitle">账号绑定情况</h3>
+                <button class="close" onclick="closeModal('bindingModal')"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="bindingBody">
+                <div style="text-align:center;color:#9ca3af;padding:20px;">加载中...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('bindingModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 通用确认 弹窗 ===== -->
+    <div class="modal-mask" id="confirmModal">
+        <div class="modal" style="max-width: 440px;">
+            <div class="modal-header">
+                <div class="m-icon" id="confirmIconBox"><i class="fas fa-triangle-exclamation" id="confirmIcon"></i></div>
+                <h3 id="confirmTitle">确认操作</h3>
+                <button class="close" onclick="closeModal('confirmModal')"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMsg" style="font-size:14px;color:#374151;line-height:1.7;">确定要执行此操作吗?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('confirmModal')">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmOk">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CTX = '/admin/apps';
+
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        // ===== 通用确认弹窗 =====
+        function openConfirm(opts) {
+            document.getElementById('confirmTitle').textContent = opts.title || '确认操作';
+            document.getElementById('confirmMsg').innerHTML = opts.message || '确定要执行此操作吗?';
+            const okBtn = document.getElementById('confirmOk');
+            okBtn.textContent = opts.confirmText || '确定';
+            okBtn.className = 'btn ' + (opts.confirmClass || 'btn-primary');
+            const iconBox = document.getElementById('confirmIconBox');
+            const icon = document.getElementById('confirmIcon');
+            icon.className = 'fas ' + (opts.icon || 'fa-triangle-exclamation');
+            iconBox.style.background = opts.iconBg || 'var(--primary-tint)';
+            iconBox.style.color = opts.iconColor || 'var(--primary)';
+            // 重绑确认回调
+            const fresh = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(fresh, okBtn);
+            fresh.addEventListener('click', () => { closeModal('confirmModal'); opts.onConfirm && opts.onConfirm(); });
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function confirmReset(btn) {
+            const form = btn.closest('form');
+            const app = form.dataset.app;
+            openConfirm({
+                title: '重置密钥',
+                message: '确定重置应用 <b>' + app + '</b> 的密钥吗?<br>旧密钥将<b style="color:#dc2626;">立即失效</b>, 使用旧密钥的调用将无法认证。',
+                icon: 'fa-rotate', iconBg: 'var(--amber-tint)', iconColor: 'var(--amber)',
+                confirmText: '确认重置', confirmClass: 'btn-primary',
+                onConfirm: () => form.submit()
+            });
+        }
+
+        function confirmToggle(btn) {
+            const form = btn.closest('form');
+            const app = form.dataset.app;
+            const enabled = form.dataset.enabled === 'true';
+            openConfirm({
+                title: enabled ? '禁用应用' : '启用应用',
+                message: enabled
+                    ? '确定禁用应用 <b>' + app + '</b> 吗?<br>禁用后该应用将<b style="color:#dc2626;">无法发起或接收 SSO</b>。'
+                    : '确定启用应用 <b>' + app + '</b> 吗?<br>启用后该应用可正常参与 SSO 流程。',
+                icon: enabled ? 'fa-ban' : 'fa-check',
+                iconBg: enabled ? '#fef2f2' : 'var(--green-tint)',
+                iconColor: enabled ? '#dc2626' : '#047857',
+                confirmText: enabled ? '确认禁用' : '确认启用',
+                confirmClass: 'btn-primary',
+                onConfirm: () => form.submit()
+            });
+        }
+
+        function confirmDeleteApp(btn) {
+            const form = btn.closest('form');
+            const app = form.dataset.app;
+            openConfirm({
+                title: '删除应用',
+                message: '确定删除应用 <b>' + app + '</b> 吗?<br><b style="color:#dc2626;">此操作不可恢复</b>。',
+                icon: 'fa-trash', iconBg: '#fef2f2', iconColor: '#dc2626',
+                confirmText: '确认删除', confirmClass: 'btn-primary',
+                onConfirm: () => form.submit()
+            });
+        }
+
+        // 新增
+        function openCreate() {
+            const form = document.getElementById('appForm');
+            form.reset();
+            form.action = CTX + '/register';
+            document.getElementById('formTitle').textContent = '新增应用';
+            document.getElementById('formIcon').className = 'fas fa-plus';
+            document.getElementById('formSubmitText').textContent = '创建';
+            const idInput = document.getElementById('f_appId');
+            idInput.disabled = false;
+            document.getElementById('appIdTip').textContent = '全局唯一标识, 创建后不可修改';
+            document.getElementById('formModal').classList.add('show');
+        }
+
+        // 编辑
+        async function openEdit(appId) {
+            const res = await fetch(CTX + '/' + appId + '/detail');
+            if (!res.ok) { alert('加载失败'); return; }
+            const d = await res.json();
+            const form = document.getElementById('appForm');
+            form.action = CTX + '/' + appId + '/update';
+            document.getElementById('formTitle').textContent = '编辑应用';
+            document.getElementById('formIcon').className = 'fas fa-pen';
+            document.getElementById('formSubmitText').textContent = '保存修改';
+            document.getElementById('f_appId').value = d.appId;
+            document.getElementById('f_appId').disabled = true;   // appId 不可改
+            document.getElementById('appIdTip').textContent = 'appId 不可修改';
+            document.getElementById('f_appName').value = d.appName || '';
+            document.getElementById('f_callbackUrl').value = d.callbackUrl || '';
+            document.getElementById('f_bindUrl').value = d.bindUrl || '';
+            document.getElementById('f_homeUrl').value = d.homeUrl || '';
+            document.getElementById('f_description').value = d.description || '';
+            document.getElementById('formModal').classList.add('show');
+        }
+
+        // 详情
+        async function openDetail(appId) {
+            const modal = document.getElementById('detailModal');
+            const body = document.getElementById('detailBody');
+            body.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:20px;">加载中...</div>';
+            modal.classList.add('show');
+            const res = await fetch(CTX + '/' + appId + '/detail');
+            if (!res.ok) { body.innerHTML = '<div style="color:#dc2626;">加载失败</div>'; return; }
+            const d = await res.json();
+            const statusTag = d.enabled
+                ? '<span class="tag on"><span class="dot"></span>启用</span>'
+                : '<span class="tag off"><span class="dot"></span>禁用</span>';
+            body.innerHTML = `
+                <div class="detail-row"><div class="dk">应用ID</div><div class="dv">${d.appId}</div></div>
+                <div class="detail-row"><div class="dk">应用名称</div><div class="dv">${esc(d.appName)}</div></div>
+                <div class="detail-row"><div class="dk">appSecret</div>
+                    <div class="dv secret"><span id="dSecret">${d.appSecret}</span>
+                        <button class="copy-btn" onclick="copyText('${d.appSecret}')"><i class="fas fa-copy"></i> 复制</button>
+                    </div></div>
+                <div class="detail-row"><div class="dk">回调地址</div><div class="dv">${esc(d.callbackUrl) || '—'}</div></div>
+                <div class="detail-row"><div class="dk">绑定登录地址</div><div class="dv">${esc(d.bindUrl) || '—'}</div></div>
+                <div class="detail-row"><div class="dk">主页地址</div><div class="dv">${esc(d.homeUrl) || '—'}</div></div>
+                <div class="detail-row"><div class="dk">描述</div><div class="dv">${esc(d.description) || '—'}</div></div>
+                <div class="detail-row"><div class="dk">状态</div><div class="dv" style="font-family:inherit;">${statusTag}</div></div>
+                <div class="detail-row"><div class="dk">创建时间</div><div class="dv">${fmt(d.createdAt)}</div></div>
+                <div class="detail-row"><div class="dk">更新时间</div><div class="dv">${fmt(d.updatedAt)}</div></div>
+            `;
+        }
+
+        // 绑定情况
+        let currentBindingApp = null;
+        async function openBindings(appId) {
+            currentBindingApp = appId;
+            const modal = document.getElementById('bindingModal');
+            const body = document.getElementById('bindingBody');
+            document.getElementById('bindingTitle').textContent = '账号绑定情况 · ' + appId;
+            body.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:20px;">加载中...</div>';
+            modal.classList.add('show');
+            await loadBindings(appId, body);
+        }
+
+        async function loadBindings(appId, body) {
+            const res = await fetch(CTX + '/' + appId + '/bindings');
+            if (!res.ok) { body.innerHTML = '<div style="color:#dc2626;">加载失败</div>'; return; }
+            const list = await res.json();
+            if (!list.length) {
+                body.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:40px;"><i class="fas fa-inbox" style="font-size:34px;display:block;margin-bottom:12px;opacity:0.35;"></i>该应用暂无绑定关系</div>';
+                return;
+            }
+            let rows = list.map(b => {
+                const roleTag = b.role === 'SOURCE'
+                    ? '<span class="tag" style="background:#eef2ff;color:#4f46e5;"><span class="dot" style="background:#4f46e5;"></span>作为源</span>'
+                    : '<span class="tag" style="background:#fdf0f2;color:#e94560;"><span class="dot" style="background:#e94560;"></span>作为目标</span>';
+                const st = b.status === 'ACTIVE'
+                    ? '<span class="tag on"><span class="dot"></span>有效</span>'
+                    : '<span class="tag off"><span class="dot"></span>已解绑</span>';
+                return `<tr>
+                    <td>${roleTag}</td>
+                    <td class="mono">${esc(b.sourceAppId)}<br><span style="color:#9ca3af">${esc(b.sourceUserId)}</span></td>
+                    <td style="text-align:center;color:#c4b5fd;"><i class="fas fa-arrow-right"></i></td>
+                    <td class="mono">${esc(b.targetAppId)}<br><span style="color:#9ca3af">${esc(b.targetUserId)}</span></td>
+                    <td>${st}</td>
+                    <td class="mono">${fmt(b.createdAt)}</td>
+                    <td style="text-align:right;">
+                        <button class="icon-btn del" title="删除绑定"
+                            onclick="confirmDeleteBinding(${b.id}, '${esc(b.sourceUserId)}', '${esc(b.targetUserId)}')">
+                            <i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+            body.innerHTML = `
+                <div style="font-size:13px;color:#6b7280;margin-bottom:14px;">共 ${list.length} 条绑定关系 (源用户 → 目标用户)</div>
+                <table style="width:100%;">
+                    <thead><tr>
+                        <th>角色</th><th>源 (应用/用户)</th><th></th><th>目标 (应用/用户)</th><th>状态</th><th>绑定时间</th><th style="text-align:right;">操作</th>
+                    </tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+        }
+
+        function confirmDeleteBinding(id, srcUser, tgtUser) {
+            openConfirm({
+                title: '删除绑定',
+                message: '确定删除绑定 <b>' + srcUser + ' → ' + tgtUser + '</b> 吗?<br>删除后该用户下次单点将<b style="color:#dc2626;">需重新绑定</b>。',
+                icon: 'fa-trash', iconBg: '#fef2f2', iconColor: '#dc2626',
+                confirmText: '确认删除', confirmClass: 'btn-primary',
+                onConfirm: async () => {
+                    const res = await fetch(CTX.replace('/apps', '') + '/bindings/' + id + '/delete', { method: 'POST' });
+                    const d = await res.json();
+                    if (d.ok) {
+                        const body = document.getElementById('bindingBody');
+                        await loadBindings(currentBindingApp, body);
+                    } else {
+                        alert(d.msg || '删除失败');
+                    }
+                }
+            });
+        }
+
+        function esc(s) { if (s == null) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function fmt(s) { return s ? s.replace('T', ' ').substring(0, 19) : '—'; }
+        function copyText(t) { navigator.clipboard.writeText(t).then(() => alert('已复制到剪贴板')); }
+
+        // 点击遮罩关闭
+        document.querySelectorAll('.modal-mask').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+        });
+    </script>
+</body>
+</html>

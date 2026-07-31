@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审计日志 - SSO Broker 管理后台</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #e94560; --primary-dark: #c73e54; --primary-tint: #fdf0f2;
+            --bg-light: #f5f7fa; --surface: #ffffff;
+            --text-dark: #1f2937; --text-mid: #6b7280; --text-muted: #9ca3af;
+            --border: #e5e7eb; --green: #10b981; --green-tint: #ecfdf5;
+            --sidebar-w: 240px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Noto Sans SC', 'Segoe UI', sans-serif; background: var(--bg-light); min-height: 100vh; color: var(--text-dark); }
+
+        .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); background: #1f2430; display: flex; flex-direction: column; z-index: 20; }
+        .sidebar .logo-area { padding: 24px 22px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar .logo-area .logo { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), #ff6b6b); border-radius: 11px; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; flex-shrink: 0; }
+        .sidebar .logo-area .txt { color: white; line-height: 1.35; }
+        .sidebar .logo-area .txt b { font-size: 15px; font-weight: 700; display: block; }
+        .sidebar .logo-area .txt span { font-size: 11.5px; color: #8b93a7; }
+        .nav-group { padding: 16px 14px; flex: 1; }
+        .nav-group .label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.6px; padding: 8px 12px; font-weight: 600; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: #b9bfce; text-decoration: none; border-radius: 10px; font-size: 14px; margin-bottom: 4px; transition: all 0.2s; }
+        .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+        .nav-item:hover { background: rgba(255,255,255,0.06); color: white; }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 6px 16px -4px rgba(233,69,96,0.5); }
+        .sidebar .footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .sidebar .footer a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: #b9bfce; text-decoration: none; border-radius: 10px; font-size: 14px; transition: all 0.2s; }
+        .sidebar .footer a:hover { background: rgba(220,38,38,0.15); color: #f87171; }
+
+        .main { margin-left: var(--sidebar-w); min-height: 100vh; }
+        .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 10; }
+        .topbar h1 { font-size: 18px; font-weight: 600; }
+        .topbar h1 small { color: var(--text-muted); font-size: 13px; font-weight: 400; margin-left: 8px; }
+        .content { padding: 28px 32px; }
+
+        .panel { background: var(--surface); border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 4px 20px -4px rgba(31,41,55,0.06); overflow: hidden; }
+
+        /* 过滤栏 */
+        .filters { padding: 18px 24px; border-bottom: 1px solid #f3f4f6; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+        .filters .fg { display: flex; flex-direction: column; gap: 6px; }
+        .filters label { font-size: 12px; color: var(--text-mid); font-weight: 500; }
+        .filters select, .filters input {
+            padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px;
+            font-size: 13.5px; font-family: inherit; outline: none; background: #f9fafb; min-width: 150px;
+        }
+        .filters select:focus, .filters input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(233,69,96,0.1); }
+        .btn { padding: 9px 20px; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.25s; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-ghost { background: white; color: var(--text-mid); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--bg-light); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 13px 20px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        td { padding: 13px 20px; font-size: 13px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        tbody tr:hover td { background: #fdf7f8; }
+        .mono { font-family: 'Consolas', monospace; font-size: 12px; color: var(--text-mid); }
+
+        .type-tag { display: inline-block; padding: 3px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600; background: #eef2ff; color: #4f46e5; white-space: nowrap; }
+        .res { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+        .res.ok { color: #047857; }
+        .res.fail { color: #dc2626; }
+        .flow { font-size: 12px; color: var(--text-mid); }
+        .flow b { color: var(--text-dark); font-family: 'Consolas', monospace; }
+        .empty { text-align: center; color: var(--text-muted); padding: 60px; font-size: 14px; }
+        .empty i { font-size: 38px; display: block; margin-bottom: 14px; opacity: 0.35; }
+
+        /* 分页 */
+        .pager { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-top: 1px solid #f3f4f6; font-size: 13px; color: var(--text-mid); }
+        .pager .pages { display: flex; gap: 8px; }
+        .pager a, .pager span.cur {
+            padding: 6px 12px; border-radius: 8px; text-decoration: none;
+            font-size: 13px; border: 1px solid var(--border); color: var(--text-mid);
+        }
+        .pager a:hover { border-color: var(--primary); color: var(--primary); }
+        .pager span.cur { background: var(--primary); color: white; border-color: var(--primary); }
+        .pager span.disabled { padding: 6px 12px; color: #d1d5db; border: 1px solid var(--border); border-radius: 8px; }
+
+        @media (max-width: 860px) {
+            :root { --sidebar-w: 68px; }
+            .sidebar .logo-area .txt, .nav-group .label, .nav-item span, .sidebar .footer a span { display: none; }
+            .nav-item, .sidebar .footer a { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo"><i class="fas fa-shield-halved"></i></div>
+            <div class="txt"><b>SSO Broker</b><span>授权管理中心</span></div>
+        </div>
+        <nav class="nav-group">
+            <div class="label">管理</div>
+            <a href="/admin/apps" class="nav-item"><i class="fas fa-cubes"></i><span>应用管理</span></a>
+            <a href="/admin/audit" class="nav-item active"><i class="fas fa-clipboard-list"></i><span>审计日志</span></a>
+            <a href="/h2-console" target="_blank" class="nav-item"><i class="fas fa-database"></i><span>数据库控制台</span></a>
+        </nav>
+        <div class="footer">
+            <a href="/admin/logout"><i class="fas fa-right-from-bracket"></i><span>退出登录</span></a>
+        </div>
+    </aside>
+
+    <div class="main">
+        <div class="topbar">
+            <h1>审计日志 <small>SSO 流程与后台操作的完整审计追溯</small></h1>
+        </div>
+
+        <div class="content">
+            <div class="panel">
+                <!-- 过滤栏 -->
+                <form class="filters" method="get" action="/admin/audit">
+                    <div class="fg">
+                        <label>事件类型</label>
+                        <select name="type">
+                            <option value="">全部类型</option>
+                            <option value="TICKET_CREATE" th:selected="${type == 'TICKET_CREATE'}">创建Ticket</option>
+                            <option value="SSO_AUTHORIZE" th:selected="${type == 'SSO_AUTHORIZE'}">SSO授权</option>
+                            <option value="BIND_CONFIRM" th:selected="${type == 'BIND_CONFIRM'}">绑定确认</option>
+                            <option value="BINDING_DELETE" th:selected="${type == 'BINDING_DELETE'}">删除绑定</option>
+                            <option value="TOKEN_EXCHANGE" th:selected="${type == 'TOKEN_EXCHANGE'}">换取Token</option>
+                            <option value="APP_REGISTER" th:selected="${type == 'APP_REGISTER'}">注册应用</option>
+                            <option value="APP_UPDATE" th:selected="${type == 'APP_UPDATE'}">修改应用</option>
+                            <option value="APP_DELETE" th:selected="${type == 'APP_DELETE'}">删除应用</option>
+                            <option value="APP_TOGGLE" th:selected="${type == 'APP_TOGGLE'}">启用禁用</option>
+                            <option value="SECRET_RESET" th:selected="${type == 'SECRET_RESET'}">重置密钥</option>
+                            <option value="ADMIN_LOGIN" th:selected="${type == 'ADMIN_LOGIN'}">后台登录</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>关联应用</label>
+                        <select name="appId">
+                            <option value="">全部应用</option>
+                            <option th:each="a : ${apps}" th:value="${a.appId}"
+                                    th:text="${a.appId}" th:selected="${appId == a.appId}">-</option>
+                        </select>
+                    </div>
+                    <div class="fg">
+                        <label>关键词 (摘要/用户)</label>
+                        <input type="text" name="keyword" th:value="${keyword}" placeholder="搜索...">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-magnifying-glass"></i> 查询</button>
+                    <a href="/admin/audit" class="btn btn-ghost"><i class="fas fa-rotate-left"></i> 重置</a>
+                </form>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>类型</th>
+                            <th>操作</th>
+                            <th>结果</th>
+                            <th>关联流向</th>
+                            <th>IP / 详情</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="log : ${logs}">
+                            <td class="mono" th:text="${#temporals.format(log.createdAt, 'MM-dd HH:mm:ss')}">-</td>
+                            <td><span class="type-tag" th:text="${log.type}">-</span></td>
+                            <td th:text="${log.action}">-</td>
+                            <td>
+                                <span class="res" th:classappend="${log.result == 'SUCCESS'} ? 'ok' : 'fail'">
+                                    <i class="fas" th:classappend="${log.result == 'SUCCESS'} ? 'fa-circle-check' : 'fa-circle-xmark'"></i>
+                                    <span th:text="${log.result == 'SUCCESS'} ? '成功' : '失败'">-</span>
+                                </span>
+                            </td>
+                            <td class="flow">
+                                <span th:if="${log.sourceAppId != null}">
+                                    <b th:text="${log.sourceAppId}">-</b>
+                                    <span th:if="${log.sourceUserId != null}" th:text="'/' + ${log.sourceUserId}"></span>
+                                </span>
+                                <i class="fas fa-arrow-right" style="color:#c4b5fd;margin:0 4px;"
+                                   th:if="${log.sourceAppId != null and log.targetAppId != null}"></i>
+                                <span th:if="${log.targetAppId != null}">
+                                    <b th:text="${log.targetAppId}">-</b>
+                                    <span th:if="${log.targetUserId != null}" th:text="'/' + ${log.targetUserId}"></span>
+                                </span>
+                                <span th:if="${log.sourceAppId == null and log.targetAppId == null}" style="color:#d1d5db;">—</span>
+                            </td>
+                            <td class="mono">
+                                <span th:if="${log.ip != null}" th:text="${log.ip}"></span>
+                                <span th:if="${log.detail != null}" style="color:#dc2626;" th:text="' ' + ${log.detail}"></span>
+                                <span th:if="${log.ip == null and log.detail == null}" style="color:#d1d5db;">—</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(logs)}">
+                            <td colspan="6" class="empty">
+                                <i class="fas fa-clipboard-list"></i>
+                                暂无审计记录
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- 分页 -->
+                <div class="pager" th:if="${totalPages > 0}">
+                    <span>共 <b th:text="${totalElements}">0</b> 条记录, 第 <b th:text="${page + 1}">1</b> / <b th:text="${totalPages}">1</b> 页</span>
+                    <div class="pages">
+                        <a th:if="${page > 0}"
+                           th:href="@{/admin/audit(type=${type},appId=${appId},keyword=${keyword},page=${page - 1})}">
+                            <i class="fas fa-chevron-left"></i> 上一页</a>
+                        <span th:unless="${page > 0}" class="disabled"><i class="fas fa-chevron-left"></i> 上一页</span>
+
+                        <a th:if="${page + 1 < totalPages}"
+                           th:href="@{/admin/audit(type=${type},appId=${appId},keyword=${keyword},page=${page + 1})}">
+                            下一页 <i class="fas fa-chevron-right"></i></a>
+                        <span th:unless="${page + 1 < totalPages}" class="disabled">下一页 <i class="fas fa-chevron-right"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

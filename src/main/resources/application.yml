@@ -32,6 +32,8 @@ spring:
 
 # Broker 配置
 broker:
+  # 后台管理密钥 (登录 /admin 使用, 生产环境务必修改)
+  admin-key: openauth-admin-2026
   # Ticket 有效期(秒) - 源系统获取后需在此时间内重定向用户
   ticket-expire-seconds: 300
   # BindToken 有效期(秒) - 用户需要在目标系统完成登录

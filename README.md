@@ -19,6 +19,14 @@
                                               POST /token (code换token)
 ```
 
+### 详细交互时序图 (含前后端细节)
+
+下图展示了完整的单点登录交互时序，涵盖"已绑定免登"与"首次绑定"两条分支，并区分了同域 AJAX、浏览器 302 跳转、server-to-server 三类交互，直观印证全链路无跨域：
+
+![SSO Broker 交互时序图](demos/sso-sequence.svg)
+
+> 图例：蓝色=前端调用自己后端的同域 AJAX；橙色=浏览器 302 页面跳转（非 AJAX，无跨域）；绿色=后端之间的 server-to-server 调用；灰色虚线=响应返回。
+
 ### 与企业微信对照:
 | 企业微信              | 本系统 (Open Auth Broker)     |
 |-----------------------|-------------------------------|
@@ -74,6 +82,34 @@ java -jar target/open-auth-broker-1.0.0.jar --spring.profiles.active=prod
 
 启动后: http://localhost:8080
 H2控制台: http://localhost:8080/h2-console
+后台管理: http://localhost:8080/admin (默认密钥 `openauth-admin-2026`, 可在 `application.yml` 的 `broker.admin-key` 修改)
+
+> 首次启动会自动写入两个演示应用种子数据 (`demo-a` / `demo-b`)，便于直接配合下方演示系统体验。
+
+### 一键体验演示 (推荐)
+
+项目内置两个完整的演示系统 (`demos/` 目录)，可直接体验完整单点登录流程：
+
+```bash
+# 1. 启动 Broker 授权中心 (8080)
+mvn spring-boot:run
+
+# 2. 启动演示系统A - 源系统 (8081)
+cd demos/demo-system-a && mvn spring-boot:run
+
+# 3. 启动演示系统B - 目标系统 (8082)
+cd demos/demo-system-b && mvn spring-boot:run
+```
+
+| 服务 | 地址 | 测试账号 |
+|------|------|----------|
+| SSO Broker 授权中心 | http://localhost:8080 | 后台密钥 `openauth-admin-2026` |
+| 演示系统A (OA办公·源系统) | http://localhost:8081 | `alice` / `123456` |
+| 演示系统B (CRM客户·目标系统) | http://localhost:8082 | `bob` / `123456` |
+
+**体验路径：** 登录系统A (alice) → 点击"单点登录进入" → 首次需绑定系统B账号 (bob) → 在系统B退出后回系统A再次点击 → 直接免登进入。
+
+![单点登录成功效果](demos/sso-success.png)
 
 ## 接入步骤
 
@@ -236,6 +272,36 @@ if (token) {
 }
 ```
 
+## 后台管理界面
+
+Broker 内置基于 Thymeleaf 的后台管理界面 (`/admin`)，采用**管理密钥登录** + **左侧导航 / 右侧内容**的布局。
+
+### 登录页
+
+使用配置项 `broker.admin-key` 作为登录密钥，会记录 `ADMIN_LOGIN` 审计日志（含失败尝试）。
+
+![后台登录页](demos/admin-login-new.png)
+
+### 应用管理
+
+支持应用的**新增 / 编辑 / 查看详情 / 重置密钥 / 启用禁用 / 删除**，均通过弹窗完成，危险操作带自定义二次确认弹窗：
+
+![应用管理页](demos/admin-layout-new.png)
+
+### 账号绑定情况
+
+点击应用行的🔗图标，可查看与该应用相关的全部绑定关系（作为源系统或目标系统），并支持在 Broker 端直接删除绑定：
+
+![账号绑定情况弹窗](demos/binding-modal-new.png)
+
+### 审计日志
+
+完整记录 SSO 流程与后台操作的关键事件，支持按**事件类型 / 关联应用 / 关键词**过滤 + 分页：
+
+![审计日志页](demos/admin-audit-new.png)
+
+审计事件类型覆盖：`TICKET_CREATE`、`SSO_AUTHORIZE`、`BIND_CONFIRM`、`BINDING_DELETE`、`TOKEN_EXCHANGE`、`APP_REGISTER/UPDATE/DELETE/TOGGLE`、`SECRET_RESET`、`ADMIN_LOGIN`。审计写入采用独立事务，不影响主流程。
+
 ## API 文档
 
 ### 应用管理
@@ -270,6 +336,22 @@ if (token) {
 | `/api/binding/{id}/unbind` | POST | 解除绑定 |
 | `/api/binding/{id}/rebind` | POST | 重新绑定 |
 
+### 后台管理 (需管理密钥登录会话)
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/admin/login` | GET/POST | 登录页 / 密钥校验 |
+| `/admin/apps` | GET | 应用管理主页 |
+| `/admin/apps/register` | POST | 新增应用 |
+| `/admin/apps/{appId}/update` | POST | 编辑应用 |
+| `/admin/apps/{appId}/delete` | POST | 删除应用 |
+| `/admin/apps/{appId}/toggle` | POST | 启用 / 禁用 |
+| `/admin/apps/{appId}/reset-secret` | POST | 重置密钥 |
+| `/admin/apps/{appId}/detail` | GET | 应用详情 JSON |
+| `/admin/apps/{appId}/bindings` | GET | 该应用绑定情况 JSON |
+| `/admin/bindings/{id}/delete` | POST | 删除一条绑定 |
+| `/admin/audit` | GET | 审计日志页 (支持过滤分页) |
+
 ## 安全设计
 
 1. **Ticket**: 5分钟有效 + 一次性使用 + 绑定源系统appId防伪造
@@ -277,31 +359,47 @@ if (token) {
 3. **bind-confirm**: 需要 appId+appSecret 认证, 防止伪造绑定
 4. **AuthCode**: 5分钟有效 + 一次性使用
 5. **全链路无CORS**: 浏览器只做302跳转, 不发任何AJAX
+6. **后台鉴权**: `/admin` 所有页面与接口基于会话校验管理密钥, 未登录自动重定向登录页
+7. **全链路审计**: 关键事件记入审计日志 (含操作 IP), 供追溯
 
 ## 项目结构
 
 ```
-src/main/java/com/openauth/broker/
-├── OpenAuthBrokerApplication.java    # 启动类
-├── config/
-│   └── GlobalExceptionHandler.java   # 全局异常处理
-├── entity/
-│   ├── App.java                      # 注册应用
-│   ├── Ticket.java                   # 临时凭证 (源系统身份证明)
-│   ├── BindToken.java                # 绑定令牌 (首次授权绑定流程)
-│   ├── UserBinding.java              # 用户绑定关系
-│   ├── AuthCode.java                 # 授权码
-│   └── AccessToken.java              # 访问令牌
-├── repository/                       # 数据访问层
-├── service/
-│   ├── AppService.java               # 应用管理
-│   └── SsoService.java               # SSO 核心逻辑
-├── controller/
-│   ├── AppController.java            # 应用管理 API
-│   ├── TicketController.java         # Ticket 创建 API
-│   ├── SsoController.java            # SSO 核心 (authorize/token/bind)
-│   └── BindingController.java        # 绑定管理 API
-└── dto/                              # 数据传输对象
+open-auth/
+├── src/main/java/com/openauth/broker/
+│   ├── OpenAuthBrokerApplication.java    # 启动类
+│   ├── config/
+│   │   ├── GlobalExceptionHandler.java   # 全局异常处理
+│   │   └── DemoDataInitializer.java      # 演示应用种子数据
+│   ├── entity/
+│   │   ├── App.java                      # 注册应用
+│   │   ├── Ticket.java                   # 临时凭证 (源系统身份证明)
+│   │   ├── BindToken.java                # 绑定令牌 (首次授权绑定流程)
+│   │   ├── UserBinding.java              # 用户绑定关系
+│   │   ├── AuthCode.java                 # 授权码
+│   │   ├── AccessToken.java              # 访问令牌
+│   │   └── AuditLog.java                 # 审计日志
+│   ├── repository/                       # 数据访问层
+│   ├── service/
+│   │   ├── AppService.java               # 应用管理
+│   │   ├── SsoService.java               # SSO 核心逻辑
+│   │   └── AuditLogService.java          # 审计日志 (独立事务)
+│   ├── controller/
+│   │   ├── AppController.java            # 应用管理 API
+│   │   ├── TicketController.java         # Ticket 创建 API
+│   │   ├── SsoController.java            # SSO 核心 (authorize/token/bind)
+│   │   ├── BindingController.java        # 绑定管理 API
+│   │   └── AdminController.java          # 后台管理 (登录/应用/绑定/审计)
+│   └── dto/                              # 数据传输对象
+├── src/main/resources/templates/         # Thymeleaf 页面
+│   ├── admin-login.html                  # 后台登录页
+│   ├── admin-apps.html                   # 应用管理页 (含各类弹窗)
+│   ├── admin-audit.html                  # 审计日志页
+│   └── error.html                        # 错误页
+└── demos/                                # 演示系统
+    ├── demo-system-a/                    # 源系统 (8081)
+    ├── demo-system-b/                    # 目标系统 (8082)
+    └── sso-sequence.svg                  # 交互时序图
 ```
 
 ## 技术栈
@@ -309,5 +407,5 @@ src/main/java/com/openauth/broker/
 - **Spring Boot 3.2.5** - 主框架
 - **Spring Data JPA** - 数据持久层
 - **H2 / MySQL** - 数据库 (默认H2, 可切换MySQL)
-- **Thymeleaf** - 仅用于错误页面
+- **Thymeleaf** - 后台管理界面与演示系统页面渲染
 - **Lombok** - 代码简化

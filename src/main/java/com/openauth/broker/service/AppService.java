@@ -73,6 +73,42 @@ public class AppService {
         return appRepository.save(app);
     }
 
+    /**
+     * 切换应用启用/禁用状态
+     */
+    public App toggleEnabled(String appId) {
+        App app = appRepository.findByAppId(appId)
+                .orElseThrow(() -> new IllegalArgumentException("应用不存在: " + appId));
+        app.setEnabled(!app.getEnabled());
+        return appRepository.save(app);
+    }
+
+    /**
+     * 更新应用信息 (appId 和 appSecret 不可修改)
+     */
+    public App updateApp(String appId, AppRegisterRequest request) {
+        App app = appRepository.findByAppId(appId)
+                .orElseThrow(() -> new IllegalArgumentException("应用不存在: " + appId));
+        app.setAppName(request.getAppName());
+        app.setCallbackUrl(request.getCallbackUrl());
+        app.setBindUrl(request.getBindUrl());
+        app.setHomeUrl(request.getHomeUrl());
+        app.setDescription(request.getDescription());
+        app = appRepository.save(app);
+        log.info("更新应用: appId={}, appName={}", app.getAppId(), app.getAppName());
+        return app;
+    }
+
+    /**
+     * 删除应用
+     */
+    public void deleteApp(String appId) {
+        App app = appRepository.findByAppId(appId)
+                .orElseThrow(() -> new IllegalArgumentException("应用不存在: " + appId));
+        appRepository.delete(app);
+        log.info("删除应用: appId={}", appId);
+    }
+
     private String generateAppSecret() {
         return UUID.randomUUID().toString().replace("-", "") +
                UUID.randomUUID().toString().replace("-", "").substring(0, 16);

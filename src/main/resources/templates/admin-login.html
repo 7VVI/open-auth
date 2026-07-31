@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台登录 - SSO Broker</title>
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts: Noto Sans SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #e94560;
+            --primary-dark: #c73e54;
+            --bg-light: #f5f7fa;
+            --bg-lighter: #eef1f6;
+            --surface: #ffffff;
+            --text-dark: #1f2937;
+            --text-muted: #9ca3af;
+            --border: #e5e7eb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-light) 0%, var(--bg-lighter) 50%, #e8ecf3 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dark);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            min-height: 560px;
+            display: flex;
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(31, 41, 55, 0.15);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        /* 左侧品牌面板 */
+        .left-panel {
+            flex: 1;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary) 0%, #ff6b6b 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .left-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .left-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -30%;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(0,0,0,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .brand-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(5px);
+        }
+
+        .left-panel h1 {
+            font-size: 34px;
+            font-weight: 700;
+            margin-bottom: 18px;
+            line-height: 1.3;
+        }
+
+        .left-panel p {
+            font-size: 15px;
+            opacity: 0.92;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .features {
+            list-style: none;
+        }
+
+        .features li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            font-size: 14.5px;
+            opacity: 0.95;
+        }
+
+        .features li i {
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        /* 右侧表单面板 */
+        .right-panel {
+            flex: 1;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .right-panel h2 {
+            font-size: 26px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        .right-panel .subtitle {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .error-msg {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #6b7280;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper > i.prefix {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 15px;
+            transition: color 0.3s;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 14px 46px 14px 46px;
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            color: var(--text-dark);
+            font-family: 'Consolas', 'Noto Sans SC', monospace;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.7;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .input-wrapper input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.12);
+        }
+
+        .input-wrapper:focus-within > i.prefix {
+            color: var(--primary);
+        }
+
+        .toggle-eye {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 15px;
+            transition: color 0.3s;
+        }
+
+        .toggle-eye:hover { color: var(--primary); }
+
+        .btn-signin {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-signin:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-signin:active { transform: translateY(0); }
+
+        .hint {
+            text-align: center;
+            margin-top: 26px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .hint code {
+            background: #f3f4f6;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--primary);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                max-width: 100%;
+                margin: 20px;
+                min-height: auto;
+            }
+            .left-panel { padding: 40px 30px; text-align: center; }
+            .left-panel h1 { font-size: 26px; }
+            .features { display: none; }
+            .right-panel { padding: 40px 30px; }
+        }
+
+        /* 动画 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .left-panel > * {
+            animation: fadeInUp 0.6s ease-out forwards;
+            position: relative;
+            z-index: 1;
+        }
+        .left-panel h1 { animation-delay: 0.1s; }
+        .left-panel p { animation-delay: 0.2s; }
+        .features { animation-delay: 0.3s; }
+
+        .right-panel > * { animation: fadeInUp 0.6s ease-out forwards; }
+        .right-panel h2 { animation-delay: 0.15s; }
+        .right-panel .subtitle { animation-delay: 0.2s; }
+        form { animation-delay: 0.25s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧品牌面板 -->
+        <div class="left-panel">
+            <div class="brand-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <h1>SSO Broker<br>授权中心</h1>
+            <p>统一管理接入应用与授权配置，实现任意系统之间的安全单点登录</p>
+            <ul class="features">
+                <li>
+                    <i class="fas fa-check"></i>
+                    <span>标准 OAuth2 授权码模式</span>
+                </li>
+                <li>
+                    <i class="fas fa-check"></i>
+                    <span>全链路无跨域请求</span>
+                </li>
+                <li>
+                    <i class="fas fa-check"></i>
+                    <span>绑定关系中心化存储</span>
+                </li>
+                <li>
+                    <i class="fas fa-check"></i>
+                    <span>应用密钥安全管理</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 右侧登录表单 -->
+        <div class="right-panel">
+            <h2>管理员登录</h2>
+            <p class="subtitle">请输入管理密钥进入后台</p>
+
+            <div class="error-msg" th:if="${error}">
+                <i class="fas fa-circle-exclamation"></i>
+                <span th:text="${error}">错误信息</span>
+            </div>
+
+            <form action="/admin/login" method="post">
+                <div class="form-group">
+                    <label for="adminKey">管理密钥</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-key prefix"></i>
+                        <input type="password" id="adminKey" name="adminKey"
+                               placeholder="请输入管理密钥" required autofocus>
+                        <i class="fas fa-eye toggle-eye" id="toggleEye"></i>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-signin">
+                    <i class="fas fa-right-to-bracket"></i>
+                    进入管理后台
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 密钥可见性切换
+        const input = document.getElementById('adminKey');
+        const eye = document.getElementById('toggleEye');
+        eye.addEventListener('click', function () {
+            const isPwd = input.getAttribute('type') === 'password';
+            input.setAttribute('type', isPwd ? 'text' : 'password');
+            this.className = 'fas toggle-eye ' + (isPwd ? 'fa-eye-slash' : 'fa-eye');
+        });
+    </script>
+</body>
+</html>
