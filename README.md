@@ -284,15 +284,15 @@ Broker 内置基于 Thymeleaf 的后台管理界面 (`/admin`)，采用**管理�
 
 ### 应用管理
 
-支持应用的**新增 / 编辑 / 查看详情 / 重置密钥 / 启用禁用 / 删除**，均通过弹窗完成，危险操作带自定义二次确认弹窗：
+支持应用的**新增 / 编辑 / 查看详情 / 重置密钥 / 启用禁用 / 删除**，危险操作带自定义二次确认弹窗：
 
-![应用管理页](demos/admin-layout-new.png)
+![应用管理页](demos/admin-apps-new.png)
 
-### 账号绑定情况
+### 账号绑定记录
 
-点击应用行的🔗图标，可查看与该应用相关的全部绑定关系（作为源系统或目标系统），并支持在 Broker 端直接删除绑定：
+在应用列表直接**点击应用名称**即可进入该应用的绑定记录页，展示与其相关的全部绑定（作为源系统或目标系统，应用与用户以不同颜色区分），并支持在 Broker 端直接删除绑定：
 
-![账号绑定情况弹窗](demos/binding-modal-new.png)
+![账号绑定记录页](demos/admin-bindings-new.png)
 
 ### 审计日志
 
@@ -304,53 +304,22 @@ Broker 内置基于 Thymeleaf 的后台管理界面 (`/admin`)，采用**管理�
 
 ## API 文档
 
-### 应用管理
+> 仅列出接入系统实现单点登录所需的接口（源系统 / 目标系统）。应用注册、绑定管理、审计等运维能力统一在[后台管理界面](#后台管理界面)操作，不在此展开。
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/app/register` | POST | 注册新应用 |
-| `/api/app/list` | GET | 获取应用列表 |
-| `/api/app/{appId}` | GET | 获取应用详情 |
-| `/api/app/{appId}/reset-secret` | POST | 重置应用密钥 |
-
-### Ticket (源系统后端调用)
-
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/ticket/create` | POST | 创建 Ticket (需要 appId+appSecret 认证) |
-
-### SSO 核心
+### 源系统调用
 
 | 接口 | 方法 | 类型 | 说明 |
 |------|------|------|------|
-| `/sso/authorize?ticket=xxx` | GET | 浏览器302 | SSO授权入口 |
-| `/sso/bind-confirm` | POST | server-to-server | 绑定确认 (目标系统后端调用) |
-| `/sso/token` | POST | server-to-server | 授权码换取Token |
-| `/sso/userinfo?access_token=xxx` | GET | server-to-server | 通过Token获取用户信息 |
+| `/api/ticket/create` | POST | server-to-server | 源系统后端用 appId+appSecret 创建 ticket，返回后用于重定向 |
+| `/sso/authorize?ticket=xxx` | GET | 浏览器 302 | SSO 授权入口，源系统引导用户浏览器跳转至此 |
 
-### 绑定管理
+### 目标系统调用
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/binding/list` | GET | 查询用户绑定列表 |
-| `/api/binding/{id}/unbind` | POST | 解除绑定 |
-| `/api/binding/{id}/rebind` | POST | 重新绑定 |
-
-### 后台管理 (需管理密钥登录会话)
-
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/admin/login` | GET/POST | 登录页 / 密钥校验 |
-| `/admin/apps` | GET | 应用管理主页 |
-| `/admin/apps/register` | POST | 新增应用 |
-| `/admin/apps/{appId}/update` | POST | 编辑应用 |
-| `/admin/apps/{appId}/delete` | POST | 删除应用 |
-| `/admin/apps/{appId}/toggle` | POST | 启用 / 禁用 |
-| `/admin/apps/{appId}/reset-secret` | POST | 重置密钥 |
-| `/admin/apps/{appId}/detail` | GET | 应用详情 JSON |
-| `/admin/apps/{appId}/bindings` | GET | 该应用绑定情况 JSON |
-| `/admin/bindings/{id}/delete` | POST | 删除一条绑定 |
-| `/admin/audit` | GET | 审计日志页 (支持过滤分页) |
+| 接口 | 方法 | 类型 | 说明 |
+|------|------|------|------|
+| `/sso/bind-confirm` | POST | server-to-server | 首次绑定：目标系统认证用户后确认绑定 |
+| `/sso/token` | POST | server-to-server | 已绑定回调：用 code 换取 target_user_id |
+| `/sso/userinfo?access_token=xxx` | GET | server-to-server | 通过 access_token 获取用户信息 |
 
 ## 安全设计
 

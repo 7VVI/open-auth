@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号绑定记录 - SSO Broker 管理后台</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #000000; --primary-dark: #1f2937; --primary-tint: #f3f4f6;
+            --bg-light: #f7f7f5; --surface: #ffffff;
+            --text-dark: #111827; --text-mid: #4b5563; --text-muted: #9ca3af;
+            --border: #e5e7eb; --green: #10b981; --green-tint: #ecfdf5;
+            --sidebar-w: 240px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', '微软雅黑', 'Inter', 'Segoe UI', sans-serif; background: var(--bg-light); min-height: 100vh; color: var(--text-dark); }
+
+        .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 20; }
+        .sidebar .logo-area { height: 64px; padding: 0 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .sidebar .logo-area .logo { width: 34px; height: 34px; background: #000000; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; flex-shrink: 0; }
+        .sidebar .logo-area .txt { color: var(--text-dark); line-height: 1.35; }
+        .sidebar .logo-area .txt b { font-size: 15px; font-weight: 700; display: block; }
+        .sidebar .logo-area .txt span { font-size: 11.5px; color: var(--text-muted); }
+        .nav-group { padding: 16px 14px; flex: 1; }
+        .nav-group .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; padding: 8px 12px; font-weight: 600; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: var(--text-mid); text-decoration: none; border-radius: 8px; font-size: 14px; margin-bottom: 4px; transition: all 0.2s; }
+        .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+        .nav-item:hover { background: var(--primary-tint); color: var(--text-dark); }
+        .nav-item.active { background: #000000; color: #ffffff; font-weight: 500; }
+        .sidebar .footer { padding: 16px; border-top: 1px solid var(--border); }
+        .sidebar .footer a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: var(--text-mid); text-decoration: none; border-radius: 8px; font-size: 14px; transition: all 0.2s; }
+        .sidebar .footer a:hover { background: #fef2f2; color: #ef4444; }
+
+        .main { margin-left: var(--sidebar-w); min-height: 100vh; }
+        .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 32px; position: sticky; top: 0; z-index: 10; }
+        .topbar .back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-mid); text-decoration: none; font-size: 13px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; transition: all 0.2s; }
+        .topbar .back:hover { background: var(--bg-light); color: var(--text-dark); }
+        .topbar h1 { font-size: 18px; font-weight: 600; }
+        .topbar h1 .app { color: var(--text-mid); font-weight: 500; }
+        .content { padding: 28px 32px; }
+
+        .flash { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 12px; font-size: 13.5px; margin-bottom: 22px; }
+        .flash.success { background: var(--green-tint); border: 1px solid #a7f3d0; color: #047857; }
+
+        .panel { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+        .panel-header { padding: 18px 24px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 12px; }
+        .panel-header h3 { font-size: 15.5px; font-weight: 600; }
+        .panel-header .count { background: var(--bg-light); color: var(--text-mid); padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 13px 20px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        td { padding: 14px 20px; font-size: 13.5px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        tbody tr:hover td { background: var(--bg-light); }
+        tbody tr:last-child td { border-bottom: none; }
+        .mono { font-family: 'Consolas', monospace; font-size: 12px; color: var(--text-mid); }
+
+        .tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        .tag .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+        .tag.on { background: var(--green-tint); color: #047857; }
+        .tag.on .dot { background: var(--green); }
+        .tag.off { background: #f3f4f6; color: var(--text-muted); }
+        .tag.off .dot { background: var(--text-muted); }
+        .tag.role-src { background: #f3f4f6; color: #374151; }
+        .tag.role-src .dot { background: #9ca3af; }
+        .tag.role-tgt { background: #111827; color: #ffffff; }
+        .tag.role-tgt .dot { background: #ffffff; }
+
+        /* 应用 vs 用户 颜色区分 */
+        .ent { display: flex; flex-direction: column; gap: 3px; line-height: 1.3; }
+        .ent .ent-app { display: inline-flex; align-items: center; gap: 5px; color: #111827; font-weight: 600; font-size: 12.5px; }
+        .ent .ent-app i { color: #6b7280; font-size: 11px; }
+        .ent .ent-user { display: inline-flex; align-items: center; gap: 5px; color: #2563eb; font-size: 12px; }
+        .ent .ent-user i { font-size: 10px; opacity: 0.8; }
+
+        .icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: white; color: var(--text-mid); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; transition: all 0.2s; }
+        .icon-btn:hover { transform: translateY(-1px); }
+        .icon-btn.del:hover { border-color: #f87171; color: #ef4444; background: #fef2f2; }
+
+        .empty { text-align: center; color: var(--text-muted); padding: 60px; font-size: 14px; }
+        .empty i { font-size: 38px; display: block; margin-bottom: 14px; opacity: 0.35; }
+
+        /* 确认弹窗 */
+        .modal-mask { position: fixed; inset: 0; background: rgba(17,24,39,0.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+        .modal-mask.show { display: flex; }
+        .modal { background: white; border-radius: 14px; width: 100%; max-width: 440px; box-shadow: 0 25px 60px -12px rgba(0,0,0,0.4); }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 12px; }
+        .modal-header .m-icon { width: 36px; height: 36px; border-radius: 10px; background: #fef2f2; color: #ef4444; display: flex; align-items: center; justify-content: center; }
+        .modal-header h3 { font-size: 16px; font-weight: 600; flex: 1; }
+        .modal-header .close { background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer; }
+        .modal-body { padding: 22px 24px; font-size: 14px; color: #374151; line-height: 1.7; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid #f3f4f6; display: flex; justify-content: flex-end; gap: 12px; }
+        .btn { padding: 9px 20px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+        .btn-primary { background: #000000; color: #ffffff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-ghost { background: var(--surface); color: #374151; border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--bg-light); }
+
+        @media (max-width: 860px) {
+            :root { --sidebar-w: 68px; }
+            .sidebar .logo-area .txt, .nav-group .label, .nav-item span, .sidebar .footer a span { display: none; }
+            .nav-item, .sidebar .footer a { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo"><i class="fas fa-shield-halved"></i></div>
+            <div class="txt"><b>SSO Broker</b><span>授权管理中心</span></div>
+        </div>
+        <nav class="nav-group">
+            <div class="label">管理</div>
+            <a href="/admin/apps" class="nav-item active"><i class="fas fa-cubes"></i><span>应用管理</span></a>
+            <a href="/admin/audit" class="nav-item"><i class="fas fa-clipboard-list"></i><span>审计日志</span></a>
+            <a href="/h2-console" target="_blank" class="nav-item"><i class="fas fa-database"></i><span>数据库控制台</span></a>
+        </nav>
+        <div class="footer">
+            <a href="/admin/logout"><i class="fas fa-right-from-bracket"></i><span>退出登录</span></a>
+        </div>
+    </aside>
+
+    <div class="main">
+        <div class="topbar">
+            <a href="/admin/apps" class="back"><i class="fas fa-arrow-left"></i> 返回</a>
+            <h1>账号绑定记录 <span class="app" th:text="'· ' + ${appName}">· -</span></h1>
+        </div>
+
+        <div class="content">
+            <div class="flash success" th:if="${success}">
+                <i class="fas fa-circle-check"></i><span th:text="${success}">操作成功</span>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>绑定关系 (源用户 → 目标用户)</h3>
+                    <span class="count" th:text="${#lists.size(bindings)} + ' 条'">0 条</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>角色</th>
+                            <th>源 (应用/用户)</th>
+                            <th></th>
+                            <th>目标 (应用/用户)</th>
+                            <th>状态</th>
+                            <th>绑定时间</th>
+                            <th style="text-align:right;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${bindings}">
+                            <td>
+                                <span class="tag" th:classappend="${b.role == 'SOURCE'} ? 'role-src' : 'role-tgt'">
+                                    <span class="dot"></span>
+                                    <span th:text="${b.role == 'SOURCE'} ? '作为源' : '作为目标'">-</span>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="ent">
+                                    <span class="ent-app"><i class="fas fa-cube"></i><span th:text="${b.sourceAppId}">-</span></span>
+                                    <span class="ent-user"><i class="fas fa-user"></i><span th:text="${b.sourceUserId}">-</span></span>
+                                </div>
+                            </td>
+                            <td style="text-align:center;color:#9ca3af;"><i class="fas fa-arrow-right"></i></td>
+                            <td>
+                                <div class="ent">
+                                    <span class="ent-app"><i class="fas fa-cube"></i><span th:text="${b.targetAppId}">-</span></span>
+                                    <span class="ent-user"><i class="fas fa-user"></i><span th:text="${b.targetUserId}">-</span></span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="tag" th:classappend="${b.status == 'ACTIVE'} ? 'on' : 'off'">
+                                    <span class="dot"></span>
+                                    <span th:text="${b.status == 'ACTIVE'} ? '有效' : '已解绑'">-</span>
+                                </span>
+                            </td>
+                            <td class="mono" style="white-space:nowrap;"
+                                th:text="${b.createdAt != null} ? ${#temporals.format(b.createdAt, 'yyyy-MM-dd HH:mm:ss')} : '—'">-</td>
+                            <td style="text-align:right;">
+                                <button type="button" class="icon-btn del" title="删除绑定"
+                                        th:attr="data-id=${b.id},data-src=${b.sourceUserId},data-tgt=${b.targetUserId}"
+                                        onclick="confirmDelete(this)">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(bindings)}">
+                            <td colspan="7" class="empty">
+                                <i class="fas fa-inbox"></i>
+                                该应用暂无绑定关系
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-mask" id="confirmModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="m-icon"><i class="fas fa-trash"></i></div>
+                <h3>删除绑定</h3>
+                <button class="close" onclick="closeConfirm()"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="confirmMsg">确定删除此绑定吗?</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeConfirm()">取消</button>
+                <form id="delForm" method="post" style="display:inline;">
+                    <input type="hidden" name="appId" th:value="${appId}">
+                    <button type="submit" class="btn btn-primary">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const APP_ID = /*[[${appId}]]*/ '';
+        function confirmDelete(btn) {
+            const id = btn.dataset.id, src = btn.dataset.src, tgt = btn.dataset.tgt;
+            document.getElementById('confirmMsg').innerHTML =
+                '确定删除绑定 <b>' + src + ' → ' + tgt + '</b> 吗?<br>删除后该用户下次单点将<b style="color:#ef4444;">需重新绑定</b>。';
+            document.getElementById('delForm').action = '/admin/bindings/' + id + '/delete';
+            document.getElementById('confirmModal').classList.add('show');
+        }
+        function closeConfirm() { document.getElementById('confirmModal').classList.remove('show'); }
+        document.getElementById('confirmModal').addEventListener('click', e => {
+            if (e.target.id === 'confirmModal') closeConfirm();
+        });
+    </script>
+</body>
+</html>

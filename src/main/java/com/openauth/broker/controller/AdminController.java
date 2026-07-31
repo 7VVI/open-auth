@@ -211,14 +211,17 @@ public class AdminController {
     }
 
     /**
-     * 查看某应用的账号绑定情况 (JSON, 供弹窗加载)
-     * 返回与该应用相关的全部绑定 (作为源系统或目标系统)
+     * 某应用的账号绑定记录页 (点击应用名称进入)
+     * 展示与该应用相关的全部绑定 (作为源系统或目标系统)
      */
     @GetMapping("/apps/{appId}/bindings")
-    @ResponseBody
-    public ResponseEntity<List<Map<String, Object>>> bindings(@PathVariable String appId, HttpSession session) {
+    public String bindings(@PathVariable String appId, HttpSession session, Model model) {
         if (!isLoggedIn(session)) {
-            return ResponseEntity.status(401).build();
+            return "redirect:/admin/login";
+        }
+        App app = appService.getApp(appId).orElse(null);
+        if (app == null) {
+            model.addAttribute("error", "应用不存在: " + appId);
         }
         List<Map<String, Object>> result = new ArrayList<>();
         for (UserBinding b : userBindingRepository.findByApp(appId)) {
@@ -230,40 +233,35 @@ public class AdminController {
             m.put("targetUserId", b.getTargetUserId());
             m.put("status", b.getStatus());
             m.put("role", appId.equals(b.getSourceAppId()) ? "SOURCE" : "TARGET");
-            m.put("createdAt", b.getCreatedAt() == null ? null : b.getCreatedAt().toString());
+            m.put("createdAt", b.getCreatedAt());
             result.add(m);
         }
-        return ResponseEntity.ok(result);
+        model.addAttribute("appId", appId);
+        model.addAttribute("appName", app == null ? appId : app.getAppName());
+        model.addAttribute("bindings", result);
+        return "admin-bindings";
     }
 
     /**
-     * 删除一条绑定关系 (由绑定情况弹窗 AJAX 调用)
+     * 删除一条绑定关系 (绑定记录页表单提交, 删后重定向回该页)
      */
     @PostMapping("/bindings/{id}/delete")
-    @ResponseBody
-    public ResponseEntity<Map<String, Object>> deleteBinding(@PathVariable Long id,
-                                                             HttpSession session, HttpServletRequest req) {
+    public String deleteBinding(@PathVariable Long id,
+                                @RequestParam("appId") String appId,
+                                HttpSession session, HttpServletRequest req, RedirectAttributes ra) {
         if (!isLoggedIn(session)) {
-            return ResponseEntity.status(401).build();
+            return "redirect:/admin/login";
         }
-        return userBindingRepository.findById(id)
-                .map(b -> {
-                    userBindingRepository.delete(b);
-                    auditLogService.log("BINDING_DELETE",
-                            "删除绑定 " + b.getSourceAppId() + "/" + b.getSourceUserId()
-                                    + " → " + b.getTargetAppId() + "/" + b.getTargetUserId(),
-                            "SUCCESS", b.getSourceAppId(), b.getSourceUserId(),
-                            b.getTargetAppId(), b.getTargetUserId(), clientIp(req), null);
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("ok", true);
-                    return ResponseEntity.ok(m);
-                })
-                .orElseGet(() -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("ok", false);
-                    m.put("msg", "绑定关系不存在");
-                    return ResponseEntity.ok(m);
-                });
+        userBindingRepository.findById(id).ifPresent(b -> {
+            userBindingRepository.delete(b);
+            auditLogService.log("BINDING_DELETE",
+                    "删除绑定 " + b.getSourceAppId() + "/" + b.getSourceUserId()
+                            + " → " + b.getTargetAppId() + "/" + b.getTargetUserId(),
+                    "SUCCESS", b.getSourceAppId(), b.getSourceUserId(),
+                    b.getTargetAppId(), b.getTargetUserId(), clientIp(req), null);
+            ra.addFlashAttribute("success", "绑定已删除");
+        });
+        return "redirect:/admin/apps/" + appId + "/bindings";
     }
 
     // ==================== 审计日志 ====================
